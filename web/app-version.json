@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "apk_url": "https://github.com/NatN21/evy/releases/latest",
+  "notas": "Coloque o APK na pasta apks/ ou em Releases do GitHub e atualize este arquivo."
+}

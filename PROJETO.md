@@ -26,6 +26,8 @@ programação, Linux e arquitetura de sistemas, construindo tijolo por tijolo.
 
 ## 2. Estado atual
 
+**Progresso (plano original):** 1.0 concluída ✅ | 7e Calendário (leitura em esboço) 🔄 | Backup automático ⏳ | Evy 2 (SQLite) ⏳
+
 ### Fases concluídas
 
 | Fase | O que entregou |
@@ -50,12 +52,23 @@ programação, Linux e arquitetura de sistemas, construindo tijolo por tijolo.
 
 Nenhuma. A 1.0 foi concluída e marcada em 15/10/2026.
 
-### Depois da 1.0
+### Depois da 1.0 (em andamento)
 
-- **7e — Calendário:** leitura primeiro; escrita só com confirmação do dono (ver seção 13).
+- **7e — Calendário:** leitura primeiro; escrita só com confirmação do dono (ver seção 13). O esqueleto `autorizar_calendario.py` existe, mas a integração com a Evy ainda não foi ligada.
 - **Automatizar o backup** (cron). Hoje o backup é manual (`backup_manual.py`), testado 2 vezes.
 - Redesenho da página e afinamento do tom da personalidade (a cargo do dono).
 - **Evy 2:** cérebro com memória estruturada em SQLite (ver seção 13).
+
+### Pendências atuais (dez/2026)
+
+- [x] Notificação de lembrete no APK: corrigido o formato dos dados (`quando_ts`/`avisado`) e o agendamento local (canal + permissão). O push web continua pelo `sw.js`/servidor.
+- [x] Chat sincronizado entre dispositivos: o front faz polling do histórico e atualiza quando há mensagens novas.
+- [x] Atualização do app: `/api/versao` + aviso no app nativo com link do APK (`web/app-version.json`).
+- [x] Ícone do APK: workflow aplica `web/icone-512.png` nas pastas `mipmap` do Android.
+- [ ] **Publicar APK:** gerar/buildar e colocar em `apks/` + preencher `apk_url` em `web/app-version.json`.
+- [ ] **Voz no APK:** o `speechSynthesis`/reconhecimento depende do WebView do aparelho; pode ficar indisponível em alguns dispositivos (limitação conhecida, tratar depois).
+- [ ] **Detecção de voz:** melhorar captura/ruído/continuidade (pendência registrada).
+- [ ] Calendário: concluir OAuth + ferramentas de leitura (depois escrita com confirmação).
 
 ---
 

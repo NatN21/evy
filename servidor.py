@@ -157,6 +157,17 @@ def eu():
     return jsonify(autorizado=autorizado())
 
 
+@app.get("/api/versao")
+def versao():
+    caminho = os.path.join(PASTA_WEB, "app-version.json")
+    try:
+        with open(caminho, encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+    except Exception:
+        dados = {"version": "0.0.0", "build": 0, "apk_url": "", "notas": ""}
+    return jsonify(dados)
+
+
 @app.get("/api/dispositivos")
 def ver_dispositivos():
     if not autorizado():

@@ -32,6 +32,9 @@ jobs:
       - name: Apply Android permissions
         run: node scripts/apply-android-permissions.mjs
 
+      - name: Apply Android app icon
+        run: node scripts/apply-android-icon.mjs
+
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 

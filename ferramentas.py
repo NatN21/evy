@@ -3,6 +3,7 @@ from datetime import datetime
 import lembretes
 import memoria
 import tempo
+import calendario
 
 
 def guardar_fato(fato: str) -> str:
@@ -63,4 +64,13 @@ def apagar_lembrete(id_lembrete: str) -> str:
     return "Não existe lembrete com esse id."
 
 
-FERRAMENTAS = [guardar_fato, esquecer_fato, criar_lembrete, apagar_lembrete]
+def consultar_calendario(dias: int = 7) -> str:
+    """Consulta os próximos eventos do Google Calendar do Natan (somente leitura).
+
+    Args:
+        dias: quantos dias à frente consultar (1 a 30). Padrão: 7.
+    """
+    return calendario.resumo_proximos(dias=dias, limite=10)
+
+
+FERRAMENTAS = [guardar_fato, esquecer_fato, criar_lembrete, apagar_lembrete, consultar_calendario]

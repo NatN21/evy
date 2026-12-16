@@ -82,12 +82,16 @@ def para_painel():
     agora = tempo.agora()
     itens = []
     for lembrete in listar():
-        passou = datetime.fromisoformat(lembrete["quando"]) < agora
+        quando = datetime.fromisoformat(lembrete["quando"])
+        passou = quando < agora
         avisado = bool(lembrete.get("avisado"))
         itens.append(
             {
                 "id": lembrete["id"],
                 "texto": lembrete["texto"],
+                "quando": lembrete["quando"],
+                "quando_ts": int(quando.timestamp()),
+                "avisado": avisado,
                 "descricao": descrever(lembrete) + (" ✓ avisado" if avisado else ""),
                 "vencido": passou and not avisado,
             }

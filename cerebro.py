@@ -61,6 +61,13 @@ REGRAS_DE_LEMBRETES = (
     "Nunca diga que criou ou apagou um lembrete sem ter usado a ferramenta."
 )
 
+REGRAS_DE_CALENDARIO = (
+    "Você tem a ferramenta consultar_calendario para ver a agenda do Natan (Google Calendar), SOMENTE leitura. "
+    "Use quando ele perguntar sobre compromissos/agenda/eventos. "
+    "Se a ferramenta disser que o calendário não está configurado, explique com naturalidade que a integração ainda precisa ser autorizada no servidor. "
+    "NUNCA crie, altere ou apague eventos por conta própria: se ele pedir, proponha a ação e peça confirmação clara; a escrita no calendário ainda não está habilitada."
+)
+
 ESPERA = 3
 CODIGOS_TEMPORARIOS = (500, 503, 504)
 CODIGOS_DE_TROCA = (404, 429, 500, 503, 504)
@@ -70,7 +77,7 @@ client = genai.Client()
 
 def montar_instrucoes():
     texto = "\n\n".join(
-        [PERSONALIDADE, REGRAS_DE_TEMPO, REGRAS_DE_MEMORIA, REGRAS_DE_LEMBRETES]
+        [PERSONALIDADE, REGRAS_DE_TEMPO, REGRAS_DE_MEMORIA, REGRAS_DE_LEMBRETES, REGRAS_DE_CALENDARIO]
     )
     fatos = memoria.carregar_fatos()
     if fatos:

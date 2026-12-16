@@ -87,7 +87,7 @@ async function sincronizarNotificacoesLocais() {
   const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
   if (!LN) return;
   try {
-    const perm = await LN.requestPermissions();
+    const perm = await LN.checkPermissions();
     if (perm.display !== "granted") return;
 
     const dados = await chamar("/api/lembretes");
@@ -99,9 +99,10 @@ async function sincronizarNotificacoesLocais() {
     const agora = Date.now();
     const vistos = new Set();
     const agendar = (dados.lembretes || [])
-      .filter((l) => !l.avisado && l.data_hora * 1000 > agora)
+      .filter((l) => !l.avisado && l.quando_ts * 1000 > agora + 2000)
       .filter((l) => {
-        const id = Math.abs(Number(l.id)) % 2147483647 || 1;
+        const base = parseInt(String(l.id).replace(/\D/g, "").slice(-8) || "0", 10);
+        const id = (base % 2147483640) + 1;
         if (vistos.has(id)) return false;
         vistos.add(id);
         l._nid = id;
@@ -112,7 +113,8 @@ async function sincronizarNotificacoesLocais() {
         id: l._nid,
         title: "Evy",
         body: l.texto,
-        schedule: { at: new Date(l.data_hora * 1000), allowWhileIdle: true },
+        schedule: { at: new Date(l.quando_ts * 1000), allowWhileIdle: true },
+        channelId: "lembretes",
         smallIcon: "ic_launcher",
         extra: { lembreteId: l.id },
       }));
@@ -140,6 +142,14 @@ async function configurarNotificacoesLocais() {
   } catch (e) {
     // canal pode já existir ou plugin sem suporte a canal
   }
+  try {
+    const perm = await LN.checkPermissions();
+    if (perm.display !== "granted") {
+      await LN.requestPermissions();
+    }
+  } catch (e) {
+    // segue; o usuário pode ativar pelo painel
+  }
   await sincronizarNotificacoesLocais();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) sincronizarNotificacoesLocais();
@@ -147,13 +157,40 @@ async function configurarNotificacoesLocais() {
 }
 
 
-async function carregarHistorico() {
+let assinaturaHistorico = "";
+
+function assinatura(mensagens) {
+  return JSON.stringify(mensagens.map((m) => [m.papel, m.texto]));
+}
+
+function renderizarHistorico(mensagens) {
+  const pertoDoFim = conversa.scrollHeight - conversa.scrollTop - conversa.clientHeight < 80;
+  conversa.textContent = "";
+  mensagens.forEach((m) => mostrar(m.papel, m.texto));
+  if (pertoDoFim) rolarParaOFim();
+}
+
+async function carregarHistorico(silencioso = false) {
   try {
     const dados = await chamar("/api/historico");
-    dados.mensagens.forEach((m) => mostrar(m.papel, m.texto));
+    const nova = assinatura(dados.mensagens || []);
+    if (nova === assinaturaHistorico) return;
+    assinaturaHistorico = nova;
+    renderizarHistorico(dados.mensagens || []);
   } catch (erro) {
-    mostrarErro(erro.message);
+    if (!silencioso) mostrarErro(erro.message);
   }
+}
+
+function iniciarSincronizacaoChat() {
+  setInterval(() => {
+    if (document.hidden) return;
+    if (campo.disabled) return;
+    carregarHistorico(true);
+  }, 4000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) carregarHistorico(true);
+  });
 }
 
 // Altura do campo: cresce com o texto até 152px (≈ 5 linhas); depois rola.
@@ -282,6 +319,7 @@ formulario.addEventListener("submit", async (evento) => {
     pensando.textContent = dados.resposta;
     rolarParaOFim();
     falarTexto(dados.resposta);
+    sincronizarNotificacoesLocais();
   } catch (erro) {
     pensando.remove();
     mostrarErro(erro.message);
@@ -634,8 +672,69 @@ aplicarTema(localStorage.getItem("tema") || "sistema");
 
 // ---------- Início ----------
 carregarHistorico();
+iniciarSincronizacaoChat();
 configurarNotificacoesLocais();
+verificarAtualizacaoApp();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js");
 }
+
+// ---------- Atualização do app (APK) ----------
+function versaoLocalApp() {
+  const cfg = window.Capacitor && window.Capacitor.config;
+  const v = (cfg && cfg.appVersion) || "1.0.0";
+  const b = Number((cfg && cfg.appBuild) || 1);
+  return { version: v, build: b };
+}
+
+function compararBuild(local, remoto) {
+  const lb = Number(local.build || 0);
+  const rb = Number(remoto.build || 0);
+  if (rb !== lb) return rb > lb ? 1 : -1;
+  const lv = String(local.version || "0").split(".").map((n) => Number(n) || 0);
+  const rv = String(remoto.version || "0").split(".").map((n) => Number(n) || 0);
+  for (let i = 0; i < Math.max(lv.length, rv.length); i++) {
+    const a = lv[i] || 0; const b = rv[i] || 0;
+    if (a !== b) return b > a ? 1 : -1;
+  }
+  return 0;
+}
+
+function mostrarAvisoAtualizacao(remoto) {
+  if (document.getElementById("aviso-atualizacao")) return;
+  const caixa = document.createElement("div");
+  caixa.id = "aviso-atualizacao";
+  caixa.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:var(--superficie,#F3E9DF);color:var(--texto,#201A17);border:1px solid var(--borda,#DDB892);padding:14px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
+  const txt = document.createElement("div");
+  txt.style.cssText = "flex:1;min-width:200px;";
+  txt.textContent = `Nova versão da Evy disponível (${remoto.version || "nova"}).`;
+  const baixar = document.createElement("button");
+  baixar.textContent = "Atualizar";
+  baixar.style.cssText = "padding:10px 14px;border:none;border-radius:10px;background:var(--botao,#7F5539);color:var(--botao-texto,#fff);cursor:pointer;";
+  baixar.onclick = () => {
+    const url = remoto.apk_url;
+    if (url) window.open(url, "_blank");
+    else alert("Atualização disponível. Peça o novo APK ao administrador.");
+  };
+  const depois = document.createElement("button");
+  depois.textContent = "Depois";
+  depois.style.cssText = "padding:10px 14px;border:1px solid var(--borda,#DDB892);border-radius:10px;background:transparent;color:inherit;cursor:pointer;";
+  depois.onclick = () => caixa.remove();
+  caixa.append(txt, baixar, depois);
+  document.body.appendChild(caixa);
+}
+
+async function verificarAtualizacaoApp() {
+  if (!ehAppNativo()) return;
+  try {
+    const resp = await fetch("/api/versao", { credentials: "same-origin", cache: "no-store" });
+    if (!resp.ok) return;
+    const remoto = await resp.json();
+    const local = versaoLocalApp();
+    if (compararBuild(local, remoto) > 0) mostrarAvisoAtualizacao(remoto);
+  } catch (e) {
+    console.warn("Falha ao verificar atualização:", e);
+  }
+}
+

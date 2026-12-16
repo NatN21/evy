@@ -19,7 +19,8 @@ const permissions = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.VIBRATE',
-  'android.permission.RECEIVE_BOOT_COMPLETED'
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.SCHEDULE_EXACT_ALARM'
 ];
 
 for (const p of permissions) {
