@@ -1,6 +1,8 @@
 const conversa = document.getElementById("conversa");
 const formulario = document.getElementById("formulario");
 const campo = document.getElementById("campo");
+const botaoVoz = document.getElementById("voz");
+const estadoVoz = document.getElementById("estado-voz");
 
 // A senha não é mais usada no navegador: quem autentica é o cookie do aparelho.
 localStorage.removeItem("evy_senha");
@@ -16,6 +18,38 @@ function mostrar(papel, texto) {
   conversa.appendChild(balao);
   rolarParaOFim();
   return balao;
+}
+
+function mostrarStatusVoz(texto) {
+  estadoVoz.textContent = texto || "";
+  estadoVoz.classList.toggle("ativo", Boolean(texto));
+}
+
+// ---------- Voz (fala da Evy) ----------
+const vozAtivadaSalva = localStorage.getItem("evy_voz_fala") === "1";
+let falaAtivada = vozAtivadaSalva;
+
+function escolherVozPtBr() {
+  const vozes = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  return vozes.find((v) => v.lang && v.lang.toLowerCase().startsWith("pt-br"))
+    || vozes.find((v) => v.lang && v.lang.toLowerCase().startsWith("pt"))
+    || null;
+}
+
+function falarTexto(texto) {
+  if (!falaAtivada || !("speechSynthesis" in window) || !texto) return;
+  const fala = new SpeechSynthesisUtterance(texto);
+  fala.lang = "pt-BR";
+  const voz = escolherVozPtBr();
+  if (voz) fala.voice = voz;
+  fala.rate = 1;
+  fala.pitch = 1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(fala);
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => escolherVozPtBr();
 }
 
 function mostrarErro(texto) {
@@ -75,8 +109,94 @@ campo.addEventListener("keydown", (evento) => {
   }
 });
 
+// ---------- Voz (microfone -> texto) ----------
+const ReconhecimentoVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
+let reconhecimento = null;
+let ouvindo = false;
+let textoAntesDeOuvir = "";
+
+function definirOuvindo(ativo) {
+  ouvindo = ativo;
+  botaoVoz.classList.toggle("ouvindo", ativo);
+  botaoVoz.setAttribute("aria-pressed", String(ativo));
+  botaoVoz.setAttribute("aria-label", ativo ? "Parar de ouvir" : "Falar com a Evy");
+  mostrarStatusVoz(ativo ? "Ouvindo você... toque no microfone para enviar." : "");
+}
+
+if (ReconhecimentoVoz) {
+  reconhecimento = new ReconhecimentoVoz();
+  reconhecimento.lang = "pt-BR";
+  reconhecimento.continuous = false;
+  reconhecimento.interimResults = true;
+
+  reconhecimento.onresult = (evento) => {
+    let transcricao = "";
+    let final = false;
+    for (let i = evento.resultIndex; i < evento.results.length; i++) {
+      transcricao += evento.results[i][0].transcript;
+      if (evento.results[i].isFinal) final = true;
+    }
+    campo.value = (textoAntesDeOuvir ? textoAntesDeOuvir + " " : "") + transcricao.trim();
+    ajustarAlturaDoCampo();
+    if (final) {
+      definirOuvindo(false);
+      const texto = campo.value.trim();
+      if (texto) formulario.requestSubmit();
+    }
+  };
+
+  reconhecimento.onerror = (evento) => {
+    definirOuvindo(false);
+    if (evento.error === "not-allowed" || evento.error === "service-not-allowed") {
+      mostrarErro("Permita o acesso ao microfone para falar com a Evy.");
+    } else if (evento.error !== "aborted" && evento.error !== "no-speech") {
+      mostrarErro("Não consegui ouvir agora. Tente de novo.");
+    }
+  };
+
+  reconhecimento.onend = () => {
+    if (ouvindo) definirOuvindo(false);
+  };
+} else {
+  botaoVoz.classList.add("indisponivel");
+  botaoVoz.title = "Ditado por voz não suportado neste aparelho";
+}
+
+botaoVoz.addEventListener("click", () => {
+  if (!reconhecimento) {
+    mostrarErro("Este aparelho/navegador não suporta ditado por voz.");
+    return;
+  }
+  if (ouvindo) {
+    reconhecimento.stop();
+    return;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  textoAntesDeOuvir = campo.value.trim();
+  const iniciar = () => {
+    try {
+      reconhecimento.start();
+      definirOuvindo(true);
+    } catch (erro) {
+      definirOuvindo(false);
+      mostrarErro("Não foi possível iniciar o microfone.");
+    }
+  };
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+      stream.getTracks().forEach((t) => t.stop());
+      iniciar();
+    }).catch(() => {
+      mostrarErro("Permita o acesso ao microfone para falar com a Evy.");
+    });
+  } else {
+    iniciar();
+  }
+});
+
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (ouvindo && reconhecimento) reconhecimento.stop();
   const texto = campo.value.trim();
   if (!texto) return;
   campo.value = "";
@@ -84,6 +204,7 @@ formulario.addEventListener("submit", async (evento) => {
   mostrar("user", texto);
   const pensando = mostrar("model", "...");
   campo.disabled = true;
+  botaoVoz.disabled = true;
   try {
     const dados = await chamar("/api/mensagem", {
       method: "POST",
@@ -91,11 +212,13 @@ formulario.addEventListener("submit", async (evento) => {
     });
     pensando.textContent = dados.resposta;
     rolarParaOFim();
+    falarTexto(dados.resposta);
   } catch (erro) {
     pensando.remove();
     mostrarErro(erro.message);
   } finally {
     campo.disabled = false;
+    botaoVoz.disabled = false;
     campo.focus();
   }
 });
@@ -265,6 +388,33 @@ const paineis = {
   lembretes: { titulo: "Seus lembretes", carregar: carregarLembretes, avisos: true },
   dispositivos: { titulo: "Dispositivos pareados", carregar: carregarDispositivos, avisos: false },
 };
+
+// ---------- Voz: leitura das respostas ----------
+const botaoFalarRespostas = document.createElement("button");
+botaoFalarRespostas.type = "button";
+botaoFalarRespostas.className = "item-menu";
+function atualizarBotaoFala() {
+  const suportado = "speechSynthesis" in window;
+  botaoFalarRespostas.textContent = !suportado
+    ? "Voz da Evy: indisponível"
+    : falaAtivada
+      ? "Voz da Evy: ligada"
+      : "Voz da Evy: desligada";
+  botaoFalarRespostas.disabled = !suportado;
+}
+botaoFalarRespostas.addEventListener("click", () => {
+  falaAtivada = !falaAtivada;
+  localStorage.setItem("evy_voz_fala", falaAtivada ? "1" : "0");
+  atualizarBotaoFala();
+  if (falaAtivada) {
+    falarTexto("Oi, eu sou a Evy.");
+  } else if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+});
+const seletorTema = document.querySelector(".seletor-tema");
+seletorTema.parentNode.insertBefore(botaoFalarRespostas, seletorTema);
+atualizarBotaoFala();
 
 function abrirPainel(nome) {
   const p = paineis[nome];

@@ -4,3 +4,10 @@ __pycache__/
 *.pyc
 dados/
 *.pem
+
+# Node / Capacitor / Android build
+node_modules/
+android/
+android/.gradle/
+android/app/build/
+android/build/

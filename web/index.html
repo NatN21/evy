@@ -17,7 +17,7 @@
       document.querySelector('meta[name="theme-color"]').setAttribute("content", escuro ? "#201A17" : "#EDE0D4");
     })();
   </script>
-  <link rel="stylesheet" href="/web/estilo.css?v=4">
+  <link rel="stylesheet" href="/web/estilo.css?v=5">
 </head>
 <body>
   <header>
@@ -44,6 +44,14 @@
 
   <main id="conversa"></main>
   <form id="formulario">
+    <button id="voz" type="button" aria-label="Falar com a Evy" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+        <path d="M19 11a7 7 0 0 1-14 0"/>
+        <path d="M12 18v4M9 22h6"/>
+      </svg>
+    </button>
     <textarea id="campo" rows="1" placeholder="Escreva para a Evy..." autocomplete="off"></textarea>
     <button id="enviar" type="submit" aria-label="Enviar">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -52,6 +60,7 @@
       </svg>
     </button>
   </form>
+  <div id="estado-voz" aria-live="polite"></div>
 
   <section id="painel-memoria" hidden>
     <div class="cartao">
@@ -68,6 +77,6 @@
     </div>
   </section>
 
-  <script src="/web/app.js?v=4"></script>
+  <script src="/web/app.js?v=5"></script>
 </body>
 </html>

@@ -477,3 +477,45 @@ button:focus-visible {
   #painel-memoria { align-items: center; }
   #painel-memoria .cartao { border-radius: 16px; }
 }
+/* ---------- Voz ---------- */
+#voz {
+  position: absolute;
+  left: calc(var(--margem-chat) + 8px);
+  bottom: 18px;
+  width: var(--tamanho-botao);
+  height: var(--tamanho-botao);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+  border: 1px solid var(--borda);
+  box-shadow: none;
+  font-size: 1rem;
+  transition: transform 0.15s ease, filter 0.15s ease, background-color 0.2s ease;
+}
+#voz svg { display: block; }
+#voz:hover { filter: brightness(0.98); }
+#voz:active { transform: scale(0.93); }
+#voz.ouvindo {
+  background: #d85c4a;
+  color: #fff;
+  border-color: #d85c4a;
+  box-shadow: 0 0 0 4px rgba(216, 92, 74, 0.18);
+}
+#voz.indisponivel { opacity: 0.45; }
+#voz:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+#formulario #campo {
+  padding-left: calc(var(--tamanho-botao) + 22px);
+}
+
+#estado-voz {
+  display: none;
+  padding: 0 var(--margem-chat) 10px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+#estado-voz.ativo { display: block; }
