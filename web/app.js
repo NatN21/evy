@@ -78,6 +78,75 @@ async function chamar(url, opcoes = {}) {
 }
 
 // ---------- Chat ----------
+// ---------- Notificações locais (APK / Capacitor) ----------
+const ehAppNativo = () =>
+  Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+async function sincronizarNotificacoesLocais() {
+  if (!ehAppNativo()) return;
+  const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (!LN) return;
+  try {
+    const perm = await LN.requestPermissions();
+    if (perm.display !== "granted") return;
+
+    const dados = await chamar("/api/lembretes");
+    const pendentes = await LN.getPending();
+    if (pendentes.notifications && pendentes.notifications.length) {
+      await LN.cancel({ notifications: pendentes.notifications.map((n) => ({ id: n.id })) });
+    }
+
+    const agora = Date.now();
+    const vistos = new Set();
+    const agendar = (dados.lembretes || [])
+      .filter((l) => !l.avisado && l.data_hora * 1000 > agora)
+      .filter((l) => {
+        const id = Math.abs(Number(l.id)) % 2147483647 || 1;
+        if (vistos.has(id)) return false;
+        vistos.add(id);
+        l._nid = id;
+        return true;
+      })
+      .slice(0, 50)
+      .map((l) => ({
+        id: l._nid,
+        title: "Evy",
+        body: l.texto,
+        schedule: { at: new Date(l.data_hora * 1000), allowWhileIdle: true },
+        smallIcon: "ic_launcher",
+        extra: { lembreteId: l.id },
+      }));
+
+    if (agendar.length) await LN.schedule({ notifications: agendar });
+  } catch (e) {
+    console.warn("Falha ao sincronizar notificações locais:", e);
+  }
+}
+
+async function configurarNotificacoesLocais() {
+  if (!ehAppNativo()) return;
+  const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (!LN) return;
+  try {
+    await LN.createChannel({
+      id: "lembretes",
+      name: "Lembretes",
+      description: "Lembretes da Evy",
+      importance: 5,
+      visibility: 1,
+      sound: "default",
+      vibration: true,
+    });
+  } catch (e) {
+    // canal pode já existir ou plugin sem suporte a canal
+  }
+  await sincronizarNotificacoesLocais();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) sincronizarNotificacoesLocais();
+  });
+}
+
+
 async function carregarHistorico() {
   try {
     const dados = await chamar("/api/historico");
@@ -319,6 +388,7 @@ async function carregarLembretes() {
       item.append(bloco, botaoApagar("Apagar", () => apagarLembrete(lembrete)));
       listaMemoria.appendChild(item);
     });
+    sincronizarNotificacoesLocais();
   } catch (erro) {
     listaMemoria.textContent = erro.message;
   }
@@ -436,7 +506,7 @@ document.getElementById("fechar-painel").addEventListener("click", () => {
   painel.hidden = true;
 });
 
-// ---------- Avisos (notificações push) ----------
+// ---------- Avisos (notificações) ----------
 function chaveParaBytes(chave) {
   const preenchimento = "=".repeat((4 - (chave.length % 4)) % 4);
   const base64 = (chave + preenchimento).replace(/-/g, "+").replace(/_/g, "/");
@@ -445,6 +515,19 @@ function chaveParaBytes(chave) {
 }
 
 async function atualizarEstadoAvisos() {
+  if (ehAppNativo()) {
+    const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (!LN) { estadoAvisos.textContent = "Avisos não disponíveis neste app."; return; }
+    try {
+      const perm = await LN.checkPermissions();
+      estadoAvisos.textContent = perm.display === "granted"
+        ? "Avisos locais ligados neste aparelho."
+        : "Avisos desativados neste aparelho.";
+    } catch (e) {
+      estadoAvisos.textContent = "Toque em Ativar avisos para permitir.";
+    }
+    return;
+  }
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     estadoAvisos.textContent = "Este navegador não suporta avisos.";
     return;
@@ -462,6 +545,15 @@ async function atualizarEstadoAvisos() {
 
 async function ativarAvisos() {
   try {
+    if (ehAppNativo()) {
+      const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (!LN) { estadoAvisos.textContent = "Plugin de avisos indisponível."; return; }
+      const perm = await LN.requestPermissions();
+      if (perm.display !== "granted") { estadoAvisos.textContent = "Permissão negada."; return; }
+      await configurarNotificacoesLocais();
+      estadoAvisos.textContent = "Avisos locais ligados neste aparelho.";
+      return;
+    }
     const permissao = await Notification.requestPermission();
     if (permissao !== "granted") {
       await atualizarEstadoAvisos();
@@ -485,6 +577,23 @@ async function ativarAvisos() {
 
 async function testarAviso() {
   try {
+    if (ehAppNativo()) {
+      const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (!LN) { estadoAvisos.textContent = "Plugin de avisos indisponível."; return; }
+      const perm = await LN.requestPermissions();
+      if (perm.display !== "granted") { estadoAvisos.textContent = "Permissão negada."; return; }
+      await LN.schedule({
+        notifications: [{
+          id: Math.floor(Date.now() / 1000) % 2147483647,
+          title: "Evy",
+          body: "Teste de aviso local da Evy.",
+          schedule: { at: new Date(Date.now() + 1000) },
+          smallIcon: "ic_launcher",
+        }],
+      });
+      estadoAvisos.textContent = "Aviso de teste agendado (1s).";
+      return;
+    }
     await chamar("/api/push/testar", { method: "POST", body: "{}" });
     estadoAvisos.textContent = "Aviso de teste enviado.";
   } catch (erro) {
@@ -525,6 +634,7 @@ aplicarTema(localStorage.getItem("tema") || "sistema");
 
 // ---------- Início ----------
 carregarHistorico();
+configurarNotificacoesLocais();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js");
