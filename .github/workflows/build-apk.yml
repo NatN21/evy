@@ -35,6 +35,12 @@ jobs:
       - name: Apply Android app icon
         run: node scripts/apply-android-icon.mjs
 
+      - name: Apply Android version
+        run: node scripts/apply-android-version.mjs
+        env:
+          APP_VERSION_NAME: "1.0.1"
+          APP_VERSION_CODE: "2"
+
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 
