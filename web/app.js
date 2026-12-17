@@ -683,7 +683,14 @@ if ("serviceWorker" in navigator) {
 // ---------- Atualização do app (APK) ----------
 const VERSAO_LOCAL_APP = { version: "1.0.2", build: 3 };
 
-function versaoLocalApp() {
+async function versaoLocalApp() {
+  try {
+    const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (App && App.getInfo) {
+      const info = await App.getInfo();
+      return { version: info.version || VERSAO_LOCAL_APP.version, build: Number(info.build) || VERSAO_LOCAL_APP.build };
+    }
+  } catch (e) {}
   const cfg = window.Capacitor && window.Capacitor.config;
   const v = (cfg && (cfg.appVersion || cfg.version)) || VERSAO_LOCAL_APP.version;
   const b = Number((cfg && (cfg.appBuild || cfg.build)) || VERSAO_LOCAL_APP.build);
@@ -733,7 +740,7 @@ async function verificarAtualizacaoApp() {
     const resp = await fetch("/api/versao", { credentials: "same-origin", cache: "no-store" });
     if (!resp.ok) return;
     const remoto = await resp.json();
-    const local = versaoLocalApp();
+    const local = await versaoLocalApp();
     if (compararBuild(local, remoto) > 0) mostrarAvisoAtualizacao(remoto);
   } catch (e) {
     console.warn("Falha ao verificar atualização:", e);

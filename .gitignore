@@ -13,3 +13,4 @@ android/app/build/
 android/build/
 android-keystore/*.p12
 !android-keystore/.gitkeep
+!android-keystore/evy-debug.p12
