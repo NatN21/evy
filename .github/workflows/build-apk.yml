@@ -38,8 +38,11 @@ jobs:
       - name: Apply Android version
         run: node scripts/apply-android-version.mjs
         env:
-          APP_VERSION_NAME: "1.0.1"
-          APP_VERSION_CODE: "2"
+          APP_VERSION_NAME: "1.0.2"
+          APP_VERSION_CODE: "3"
+
+      - name: Apply Android signing (keystore estável)
+        run: node scripts/apply-android-signing.mjs
 
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug

@@ -681,10 +681,12 @@ if ("serviceWorker" in navigator) {
 }
 
 // ---------- Atualização do app (APK) ----------
+const VERSAO_LOCAL_APP = { version: "1.0.2", build: 3 };
+
 function versaoLocalApp() {
   const cfg = window.Capacitor && window.Capacitor.config;
-  const v = (cfg && cfg.appVersion) || "1.0.0";
-  const b = Number((cfg && cfg.appBuild) || 1);
+  const v = (cfg && (cfg.appVersion || cfg.version)) || VERSAO_LOCAL_APP.version;
+  const b = Number((cfg && (cfg.appBuild || cfg.build)) || VERSAO_LOCAL_APP.build);
   return { version: v, build: b };
 }
 
@@ -708,13 +710,13 @@ function mostrarAvisoAtualizacao(remoto) {
   caixa.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:var(--superficie,#F3E9DF);color:var(--texto,#201A17);border:1px solid var(--borda,#DDB892);padding:14px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
   const txt = document.createElement("div");
   txt.style.cssText = "flex:1;min-width:200px;";
-  txt.textContent = `Nova versão da Evy disponível (${remoto.version || "nova"}).`;
+  txt.textContent = `Nova versão da Evy disponível (${remoto.version || "nova"}). Toque em Atualizar para baixar; depois abra o APK para instalar (sem desinstalar).`;
   const baixar = document.createElement("button");
   baixar.textContent = "Atualizar";
   baixar.style.cssText = "padding:10px 14px;border:none;border-radius:10px;background:var(--botao,#7F5539);color:var(--botao-texto,#fff);cursor:pointer;";
   baixar.onclick = () => {
     const url = remoto.apk_url;
-    if (url) window.open(url, "_blank");
+    if (url) window.open(url, "_system");
     else alert("Atualização disponível. Peça o novo APK ao administrador.");
   };
   const depois = document.createElement("button");

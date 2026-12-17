@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "build": 2,
+  "version": "1.0.2",
+  "build": 3,
   "apk_url": "https://raw.githubusercontent.com/NatN21/evy/main/apks/evy-debug.apk",
-  "notas": "Baixe o APK atualizado. Corrige notificações de lembretes, sync de chat, ícone 512 e atualização."
+  "notas": "Corrige detecção de versão (sem falso aviso), cookie de pareamento mais estável e assinatura fixa do APK para atualizar sem desinstalar."
 }

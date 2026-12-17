@@ -148,7 +148,8 @@ def parear_dispositivo():
         max_age=60 * 60 * 24 * 365,
         httponly=True,
         secure=True,
-        samesite="Strict",
+        samesite="Lax",
+        path="/",
     )
     return resposta
 
