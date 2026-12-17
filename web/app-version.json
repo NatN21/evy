@@ -2,5 +2,5 @@
   "version": "1.0.2",
   "build": 3,
   "apk_url": "https://raw.githubusercontent.com/NatN21/evy/main/apks/evy-debug.apk",
-  "notas": "Corrige detecção de versão (sem falso aviso), cookie de pareamento mais estável e assinatura fixa do APK para atualizar sem desinstalar."
+  "notas": "Assinatura fixa (atualiza sem desinstalar daqui pra frente), cookie de pareamento estável, sem falso aviso de atualização."
 }

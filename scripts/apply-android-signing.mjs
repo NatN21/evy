@@ -1,13 +1,25 @@
 import fs from 'fs';
-import path from 'path';
+import { execSync } from 'child_process';
 
 const gradlePath = 'android/app/build.gradle';
 const ksSrc = 'android-keystore/evy-debug.p12';
 const ksDest = 'android/app/evy-debug.p12';
 
-if (!fs.existsSync(gradlePath) || !fs.existsSync(ksSrc)) {
-  console.log('Gradle ou keystore não encontrado, pulando assinatura fixa.');
+if (!fs.existsSync(gradlePath)) {
+  console.log('Gradle não encontrado, pulando assinatura fixa.');
   process.exit(0);
+}
+
+// Generate a stable debug keystore if missing (same key every CI run).
+if (!fs.existsSync(ksSrc)) {
+  fs.mkdirSync('android-keystore', { recursive: true });
+  try {
+    execSync(`keytool -genkeypair -v -storetype PKCS12 -keystore ${ksSrc} -alias evydebug -keyalg RSA -keysize 2048 -validity 10000 -storepass evydebug123 -keypass evydebug123 -dname "CN=Evy,O=Natan,C=BR"`, {stdio:'inherit'});
+    console.log('Keystore gerado.');
+  } catch (e) {
+    console.log('keytool indisponível, pulando assinatura fixa.');
+    process.exit(0);
+  }
 }
 
 fs.copyFileSync(ksSrc, ksDest);
@@ -35,14 +47,11 @@ const signing = `
     }`;
 
 if (g.includes('buildTypes {')) {
-  // insert signingConfigs before buildTypes
   g = g.replace('buildTypes {', signing + "\n    buildTypes {");
-  // make sure buildTypes.debug uses signingConfig
   if (!g.match(/buildTypes\s*\{[\s\S]*?debug\s*\{[\s\S]*?signingConfig/)) {
     g = g.replace(/(buildTypes\s*\{[\s\S]*?debug\s*\{)/, "$1\n            signingConfig signingConfigs.debug");
   }
 } else {
-  // fallback: inject inside android { }
   g = g.replace(/android\s*\{/, "android {" + signing);
 }
 
